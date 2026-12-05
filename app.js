@@ -344,25 +344,33 @@ async function loadResults() {
 }
 
 function buildStats(polls) {
-  const complete = polls.filter(p => p.mainResults);
   const games = new Map();
-  const winners = new Map();
-  for (const poll of complete) {
-    const participants = poll.mainResults.voterCount || 0;
-    for (const g of poll.mainResults.games || []) {
-      const x = games.get(g.id) || { name:g.name, votes:0, opportunities:0, appearances:0 };
-      x.votes += g.count;
-      x.opportunities += participants;
-      x.appearances += 1;
-      games.set(g.id, x);
-    }
-    if (poll.winner) winners.set(poll.winner.name, (winners.get(poll.winner.name) || 0) + 1);
+  function entry(game) {
+    if (!games.has(game.id)) games.set(game.id, {id:game.id, name:game.name, votes:0, opportunities:0, wins:0, played:0, lastPlayed:null});
+    return games.get(game.id);
   }
-  return {
-    games: [...games.values()].map(g => ({...g, rate:g.opportunities ? g.votes/g.opportunities : 0}))
-      .sort((a,b)=>b.rate-a.rate || b.votes-a.votes),
-    winners
-  };
+  for (const poll of polls) {
+    if (poll.mainResults) {
+      const participants = poll.mainResults.voterCount || 0;
+      for (const g of poll.mainResults.games || []) {
+        const x = entry(g);
+        x.votes += g.count;
+        x.opportunities += participants;
+      }
+    }
+    if (poll.complete && poll.winner) entry(poll.winner).wins += 1;
+    for (const g of poll.played || []) {
+      const x = entry(g);
+      x.played += 1;
+      if (poll.date && (!x.lastPlayed || poll.date > x.lastPlayed)) x.lastPlayed = poll.date;
+    }
+  }
+  return { games: [...games.values()].map(g => ({...g, rate:g.opportunities ? g.votes/g.opportunities : null}))
+      .sort((a,b)=>(b.rate ?? -1)-(a.rate ?? -1) || b.votes-a.votes || a.name.localeCompare(b.name,'da')) };
+}
+
+function playedDate(value) {
+  return value ? new Intl.DateTimeFormat('da-DK', {day:'numeric', month:'short', year:'numeric'}).format(new Date(value+'T12:00:00')) : '–';
 }
 
 async function loadHistory() {
@@ -371,29 +379,35 @@ async function loadHistory() {
     const data = await api('/api/history');
     const polls = data.polls || [];
     const stats = buildStats(polls);
-    const topGames = stats.games.slice(0,8).map((g,i) =>
-      `<div class="player-row"><span>${i+1}. ${esc(g.name)}</span><strong>${Math.round(g.rate*100)}%</strong></div>`
+    const gameStats = stats.games.map(g =>
+      `<div class="player-row"><span><strong>${esc(g.name)}</strong><br><span class="small">Vundet: ${g.wins} · Registreret spillet: ${g.played} · Senest: ${esc(playedDate(g.lastPlayed))}</span></span><strong>${g.rate === null ? '–' : Math.round(g.rate*100)+'%'}</strong></div>`
     ).join('');
 
     const history = polls.map(p => {
+      const played = (p.played || []).map(g => g.name).join(', ');
+      const session = played ? `<div class="card" style="margin:10px 0"><strong>Spillet: ${esc(played)}</strong>${p.attendance != null ? `<div class="small">Deltagere: ${p.attendance}/${state.config.voters.length}</div>` : ''}${p.playNote ? `<p class="small">${esc(p.playNote)}</p>` : ''}</div>` : p.status === 'closed' ? '<p class="small">Spilhistorik ikke registreret.</p>' : '';
+      const status = p.status === 'closed' ? 'Arkiveret' : p.complete ? 'Afsluttet' : 'Aktiv';
       if (!p.mainResults) {
-        return `<div class="card history-poll"><strong>${esc(p.title)}</strong><div class="small">${esc(formatDate(p.date))} · ${p.voters.length}/5 har stemt</div></div>`;
+        return `<div class="card history-poll"><strong>${esc(p.title)}</strong><div class="small">${esc(formatDate(p.date))} · ${status} · ${(p.voters || []).length}/${state.config.voters.length} har stemt</div>${session}</div>`;
       }
-      const winner = p.winner ? ` · Vinder: ${esc(p.winner.name)}` : '';
+      const winner = p.winner ? ` · Afstemningsvinder: ${esc(p.winner.name)}` : '';
       const gameRows = p.mainResults.games.filter(g=>g.count>0).map(g =>
         `<div class="player-row"><span><strong>${esc(g.name)}</strong><br><span class="small">${esc(g.voters.join(', '))}</span></span><strong>${g.count}</strong></div>`
       ).join('');
-      return `<details class="card history-poll"><summary>${esc(p.title)}${winner}</summary><p class="small">${esc(formatDate(p.date))}</p>${gameRows}</details>`;
+      const rounds = (p.tiebreakRounds || []).map(r => `<h3 class="section-title">Omstemning · runde ${r.round}</h3>` + r.games.map(g =>
+        `<div class="player-row"><span><strong>${esc(g.name)}</strong><br><span class="small">${esc(g.voters.join(', '))}</span></span><strong>${g.count}</strong></div>`
+      ).join('')).join('');
+      return `<details class="card history-poll"${played ? ' open' : ''}><summary>${esc(p.title)}${winner}</summary><p class="small">${esc(formatDate(p.date))} · ${status}</p>${session}<h3 class="section-title">Grundafstemning</h3>${gameRows}${rounds}</details>`;
     }).join('');
 
     $('#history-content').innerHTML = `
       <div class="stat-grid">
         <div class="stat"><strong>${polls.filter(p=>p.mainResults).length}</strong><span class="small">afsluttede grundafstemninger</span></div>
-        <div class="stat"><strong>${state.config.voters.length}</strong><span class="small">faste deltagere</span></div>
+        <div class="stat"><strong>${polls.filter(p=>(p.played || []).length).length}</strong><span class="small">registrerede spilleaftener</span></div>
       </div>
-      <h2 class="section-title">Gruppens favoritter</h2>
-      <div class="card"><p class="small">Stemmeandel i de afstemninger, hvor spillet var med.</p>${topGames || '<p class="small">Ingen statistik endnu.</p>'}</div>
-      <h2 class="section-title">Måneder</h2>${history || '<div class="card">Ingen historik endnu.</div>'}`;
+      <h2 class="section-title">Gruppens favoritter og spilhistorik</h2>
+      <div class="card"><p class="small">Stemmeandel i afstemninger, hvor spillet indgik. Afstemningssejre og registrerede spil holdes adskilt. Ældre spilleaftener uden registrering tælles ikke med.</p>${gameStats || '<p class="small">Ingen statistik endnu.</p>'}</div>
+      <h2 class="section-title">Spilleaftener</h2>${history || '<div class="card">Ingen historik endnu.</div>'}`;
   } catch (e) {
     $('#history-content').innerHTML = `<div class="notice">${esc(e.message)}</div>`;
   }
