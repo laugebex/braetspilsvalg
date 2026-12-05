@@ -717,3 +717,25 @@ h1 {
 .calendar-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid rgba(234,212,157,.65); border-radius: 10px; text-decoration: none; color: #fff7df; background: rgba(255,250,240,.10); font-size: 14px; font-weight: 750; }
 .calendar-link:hover { background: rgba(255,250,240,.18); }
 .calendar-link:focus-visible { outline: 3px solid var(--brass-light); outline-offset: 3px; }
+
+.club-stats > .small:first-child { margin-top: 0; }
+.club-card-title { margin: 0; font-size: 19px; font-family: Georgia, ui-serif, serif; }
+.rules-prep { margin: 12px 0; }
+.rule-links, .profile-list { display: grid; gap: 8px; }
+.rule-link, .profile-card { border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2); }
+.rule-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; color: var(--ink); text-decoration: none; }
+a.rule-link:hover { border-color: var(--wood); background: var(--paper); }
+a.rule-link:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.rule-link small, .profile-card summary small { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
+.rule-pending { background: transparent; }
+.rule-pending > .small { flex-shrink: 0; }
+.profile-card { padding: 10px 12px; }
+.profile-card summary { display: list-item; cursor: pointer; font-weight: 650; }
+.profile-card summary > span:first-child { display: inline-block; vertical-align: middle; }
+.profile-summary { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.profile-card[open] summary { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.profile-card .player-row { gap: 10px; }
+.profile-card .player-row strong { white-space: nowrap; }
+.neglected-game { padding: 12px 0 3px; border-top: 1px solid var(--line); }
+.neglected-game .player-row { border-bottom: 0; padding: 0 0 6px; }
+.neglected-game .small { margin: 5px 0; }

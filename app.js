@@ -264,9 +264,45 @@ function winnerShowcase(winner, mainResults, hadTiebreak = false) {
     </div>`;
 }
 
+function renderRulePreparation(winner) {
+  if (!winner) return '';
+  const links = ruleLinks(winner.id, state.config?.ruleResources);
+  return `<section class="card rules-prep" aria-label="Regelforberedelse">
+    <h3 class="club-card-title">Regelforberedelse</h3>
+    <p class="small">Bliv klar til ${esc(winner.name)} inden spilleaftenen.</p>
+    <div class="rule-links">${links.map(link=>link.url
+      ? `<a class="rule-link" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer"><span><strong>${esc(link.label)}</strong><small>${esc(link.description)}</small></span><span aria-hidden="true">↗</span></a>`
+      : `<div class="rule-link rule-pending"><span><strong>${esc(link.label)}</strong><small>${esc(link.description)}</small></span><span class="small">Ikke tilføjet</span></div>`).join('')}</div>
+    ${links.every(link=>!link.url) ? '<p class="small">Materialerne kan tilføjes, når de er klar.</p>' : ''}
+  </section>`;
+}
+function renderProfiles(polls) {
+  const profiles=buildProfiles(polls,state.config.voters);
+  return `<div class="card club-stats"><p class="small">Antal afsluttede grundafstemninger, hvor hver deltager har stemt på spillet. Omstemninger tælles ikke med.</p>
+    <div class="profile-list">${profiles.map(profile=>`<details class="profile-card">
+      <summary><span><strong>${esc(profile.name)}</strong><small>${profile.ballots} ${profile.ballots===1?'afstemning':'afstemninger'} · ${profile.totalChoices} spilvalg</small></span><span class="profile-summary">${profile.games.length ? esc(profile.games.filter(g=>g.votes===profile.games[0].votes).slice(0,2).map(g=>g.name).join(' · ')) + (profile.games.filter(g=>g.votes===profile.games[0].votes).length>2?' m.fl.':'') : 'Ingen spilvalg endnu'}</span></summary>
+      ${profile.games.length?profile.games.map(g=>`<div class="player-row"><span>${esc(g.name)}</span><strong>${g.votes} ${g.votes===1?'gang':'gange'}</strong></div>`).join(''):'<p class="small">Ingen stemmer registreret i afsluttede grundafstemninger.</p>'}
+    </details>`).join('')}</div>
+  </div>`;
+}
+function renderNeglected(polls) {
+  const result=buildNeglectedFavorites(polls,state.poll.games);
+  const rows=result.games.map(g=>`<div class="neglected-game">
+    <div class="player-row"><span><strong>${esc(g.name)}</strong><br><span class="small">${g.votes}/${g.opportunities} stemmer · ${g.ballotCount} ${g.ballotCount===1?'afstemning':'afstemninger'}</span></span><strong>${Math.round(g.rate*100)}%</strong></div>
+    <div class="bar"><span style="width:${Math.round(g.rate*100)}%"></span></div>
+    <p class="small">Spillet på ${g.playedSessions} af ${g.relevantSessions} relevante registrerede aftener · ${g.totalPlayed} registreret i alt</p>
+  </div>`).join('');
+  return `<div class="card club-stats">
+    <p class="small">Spil i det aktuelle udvalg med mindst 50% opbakning i afsluttede, arkiverede grundafstemninger og spillet på under halvdelen af de relevante aftener med registreret spilhistorik.</p>
+    <p class="small">Spilhistorik registreret for ${result.recordedSessions} af ${result.archivedSessions} arkiverede aftener.${result.recordedSessions<3?' Datagrundlaget er endnu begrænset.':''} Skjulte spil tælles ikke som valgmuligheder.</p>
+    ${rows||'<p class="small">Ingen spil opfylder kriterierne endnu, eller der mangler spilhistorik.</p>'}
+  </div>`;
+}
+
 function renderDone(data) {
   $('#vote-content').innerHTML = data.winner
     ? `${winnerShowcase(data.winner, data.mainResults, Boolean(data.tiebreakRounds?.length))}
+       ${renderRulePreparation(data.winner)}
        <div class="card"><strong>Resultatet er klar.</strong><p class="help">Se alle stemmer under fanen Resultat.</p></div>`
     : `<div class="card success-card"><p class="eyebrow">Afstemningen er lukket</p><div class="winner">Ingen vinder</div><p class="help">Der blev ikke afgivet stemmer på nogen spil.</p></div>`;
 }
@@ -334,6 +370,7 @@ async function loadResults() {
 
     $('#results-content').innerHTML = `
       ${winner}
+      ${renderRulePreparation(data.winner)}
       <div class="result-head"><div><h2 style="margin:0">${esc(data.title)}</h2><div class="small">${esc(formatDate(data.date, data.time, data.host, data.endTime))}</div></div></div>
       <h3 class="section-title" style="margin-top:10px">Grundafstemning</h3>
       ${renderGameResults(data.mainResults.games)}
@@ -408,6 +445,10 @@ async function loadHistory() {
       </div>
       <h2 class="section-title">Gruppens favoritter og spilhistorik</h2>
       <div class="card"><p class="small">Stemmeandel i afstemninger, hvor spillet indgik. Afstemningssejre og registrerede spil holdes adskilt. Ældre spilleaftener uden registrering tælles ikke med.</p>${gameStats || '<p class="small">Ingen statistik endnu.</p>'}</div>
+      <h2 class="section-title">Forsømte favoritter</h2>
+      ${renderNeglected(polls)}
+      <h2 class="section-title">Personlige spilprofiler</h2>
+      ${renderProfiles(polls)}
       <h2 class="section-title">Spilleaftener</h2>${history || '<div class="card">Ingen historik endnu.</div>'}`;
   } catch (e) {
     $('#history-content').innerHTML = `<div class="notice">${esc(e.message)}</div>`;
