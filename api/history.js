@@ -18,12 +18,12 @@ module.exports = async function handler(req, res) {
       };
       if (election.phase === 'main') {
         polls.push({
-          pollId: poll.id, title: poll.title, date: poll.date || null, ...session,
+          pollId: poll.id, title: poll.title, date: poll.date || null, time: poll.time || null, ...session,
           complete: false, voters: election.mainResults.voters, missing: election.mainResults.missing
         });
       } else {
         polls.push({
-          pollId: poll.id, title: poll.title, date: poll.date || null, ...session,
+          pollId: poll.id, title: poll.title, date: poll.date || null, time: poll.time || null, ...session,
           complete: election.complete,
           mainResults: election.mainResults,
           tiebreakRounds: election.phase === 'tiebreak' ? election.rounds.slice(0, -1) : election.rounds,

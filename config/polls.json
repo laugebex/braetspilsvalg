@@ -301,8 +301,8 @@
     },
     {
       "id": "2026-12",
-      "title": "Næste afstemning",
-      "date": null,
+      "title": "December 2026",
+      "date": "2026-12-15",
       "status": "open",
       "played": [],
       "games": [
@@ -461,7 +461,8 @@
           "note": "Warcraft III på et modulært hex-bræt: høst ressourcer, byg en hær og kæmp om kortet.",
           "hidden": true
         }
-      ]
+      ],
+      "time": "14:30"
     }
   ]
 }
