@@ -711,3 +711,9 @@ h1 {
   .cover-wrap { width: 82px; height: 66px; flex-basis: 82px; }
   .game { gap: 9px; }
 }
+
+.calendar-actions { margin-top: 10px; }
+.calendar-actions[hidden] { display: none; }
+.calendar-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid rgba(234,212,157,.65); border-radius: 10px; text-decoration: none; color: #fff7df; background: rgba(255,250,240,.10); font-size: 14px; font-weight: 750; }
+.calendar-link:hover { background: rgba(255,250,240,.18); }
+.calendar-link:focus-visible { outline: 3px solid var(--brass-light); outline-offset: 3px; }

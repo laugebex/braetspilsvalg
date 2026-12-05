@@ -9,6 +9,7 @@ module.exports = async function handler(req, res) {
       const election = await loadElection(poll);
       const session = {
         status: poll.status,
+        host: poll.host || null,
         played: (poll.played || []).map(id => {
           const game = poll.games.find(g => g.id === id);
           return game ? { id, name: game.name } : { id, name: id };

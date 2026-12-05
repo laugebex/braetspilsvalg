@@ -27,11 +27,11 @@ function setTab(id) {
 
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
-function formatDate(value, time) {
+function formatDate(value, time, host) {
   if (!value) return 'Spilledato: ikke sat endnu';
   const date = new Date(value + 'T12:00:00');
   const label = new Intl.DateTimeFormat('da-DK', {weekday:'long', day:'numeric', month:'long', year:'numeric'}).format(date);
-  return 'Spilledato: ' + label + (time ? ' kl. ' + time.replace(':', '.') : '');
+  return 'Spilledato: ' + label + (time ? ' kl. ' + time.replace(':', '.') : '') + (host ? ' · Hos ' + host : '');
 }
 
 function imageUrl(game) {
@@ -334,7 +334,7 @@ async function loadResults() {
 
     $('#results-content').innerHTML = `
       ${winner}
-      <div class="result-head"><div><h2 style="margin:0">${esc(data.title)}</h2><div class="small">${esc(formatDate(data.date, data.time))}</div></div></div>
+      <div class="result-head"><div><h2 style="margin:0">${esc(data.title)}</h2><div class="small">${esc(formatDate(data.date, data.time, data.host))}</div></div></div>
       <h3 class="section-title" style="margin-top:10px">Grundafstemning</h3>
       ${renderGameResults(data.mainResults.games)}
       ${rounds}
@@ -389,7 +389,7 @@ async function loadHistory() {
       const session = played ? `<div class="card" style="margin:10px 0"><strong>Spillet: ${esc(played)}</strong>${p.attendance != null ? `<div class="small">Deltagere: ${p.attendance}/${state.config.voters.length}</div>` : ''}${p.playNote ? `<p class="small">${esc(p.playNote)}</p>` : ''}</div>` : p.status === 'closed' ? '<p class="small">Spilhistorik ikke registreret.</p>' : '';
       const status = p.status === 'closed' ? 'Arkiveret' : p.complete ? 'Afsluttet' : 'Aktiv';
       if (!p.mainResults) {
-        return `<div class="card history-poll"><strong>${esc(p.title)}</strong><div class="small">${esc(formatDate(p.date, p.time))} · ${status} · ${(p.voters || []).length}/${state.config.voters.length} har stemt</div>${session}</div>`;
+        return `<div class="card history-poll"><strong>${esc(p.title)}</strong><div class="small">${esc(formatDate(p.date, p.time, p.host))} · ${status} · ${(p.voters || []).length}/${state.config.voters.length} har stemt</div>${session}</div>`;
       }
       const winner = p.winner ? ` · Afstemningsvinder: ${esc(p.winner.name)}` : '';
       const gameRows = p.mainResults.games.filter(g=>g.count>0).map(g =>
@@ -398,7 +398,7 @@ async function loadHistory() {
       const rounds = (p.tiebreakRounds || []).map(r => `<h3 class="section-title">Omstemning · runde ${r.round}</h3>` + r.games.map(g =>
         `<div class="player-row"><span><strong>${esc(g.name)}</strong><br><span class="small">${esc(g.voters.join(', '))}</span></span><strong>${g.count}</strong></div>`
       ).join('')).join('');
-      return `<details class="card history-poll"${played ? ' open' : ''}><summary>${esc(p.title)}${winner}</summary><p class="small">${esc(formatDate(p.date, p.time))} · ${status}</p>${session}<h3 class="section-title">Grundafstemning</h3>${gameRows}${rounds}</details>`;
+      return `<details class="card history-poll"${played ? ' open' : ''}><summary>${esc(p.title)}${winner}</summary><p class="small">${esc(formatDate(p.date, p.time, p.host))} · ${status}</p>${session}<h3 class="section-title">Grundafstemning</h3>${gameRows}${rounds}</details>`;
     }).join('');
 
     $('#history-content').innerHTML = `
@@ -426,7 +426,13 @@ async function init() {
     }
 
     $('#poll-title').textContent = state.poll.title;
-    $('#poll-date').textContent = formatDate(state.poll.date, state.poll.time);
+    $('#poll-date').textContent = formatDate(state.poll.date, state.poll.time, state.poll.host);
+    const calendarActions = $('#calendar-actions');
+    const calendarLink = $('#calendar-link');
+    if (calendarActions && calendarLink && state.poll.date && state.poll.time) {
+      calendarLink.href = '/api/calendar?pollId=' + encodeURIComponent(state.poll.id);
+      calendarActions.hidden = false;
+    }
     renderVoterOptions();
     updateBadge();
 
