@@ -32,6 +32,8 @@ module.exports = function handler(req, res) {
   if (!poll || !poll.date || !poll.time) return json(res,404,{error:'Spilledatoen er ikke fastlagt.'});
   try {
     const start = localStart(poll.date,poll.time);
+    const end = poll.endTime ? localStart(poll.date,poll.endTime) : null;
+    if (end && end <= start) throw new Error('Invalid end time');
     const location = poll.host ? 'Hos ' + poll.host : '';
     const lines = [
       'BEGIN:VCALENDAR',
@@ -42,6 +44,7 @@ module.exports = function handler(req, res) {
       'UID:braetspilsvalg-' + poll.id + '@braetspilsvalg-rg-ae2c.vercel.app',
       'DTSTAMP:' + utcStamp(new Date()),
       'DTSTART:' + utcStamp(start),
+      ...(end ? ['DTEND:' + utcStamp(end)] : []),
       'SUMMARY:' + icalText('Brætspil' + (location ? ' – ' + location : '')),
       ...(location ? ['LOCATION:' + icalText(location)] : []),
       'DESCRIPTION:' + icalText('Afstemning: https://tinyurl.com/spilvalg'),

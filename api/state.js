@@ -28,6 +28,7 @@ module.exports = async function handler(req, res) {
         title: poll.title,
         date: poll.date || null,
         time: poll.time || null,
+        endTime: poll.endTime || null,
         games: poll.games,
         voters: allowedVoters(poll)
       },

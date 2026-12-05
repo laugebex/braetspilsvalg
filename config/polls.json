@@ -463,7 +463,8 @@
         }
       ],
       "time": "14:30",
-      "host": "Carsten"
+      "host": "Carsten",
+      "endTime": "21:00"
     }
   ]
 }
